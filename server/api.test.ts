@@ -469,6 +469,22 @@ describe('POST /api/workouts', () => {
     expect(second.body['attemptNo']).toBe(2);
   });
 
+  it('refuses a workout for a challenge that has ended, and stores nothing', async () => {
+    const harness = await start();
+    const { client, revision } = await seeded(harness);
+    const ended = await client.send('POST', '/api/challenges/ch_1/end', {
+      expectedRevision: revision,
+      endReason: 'closed_manually',
+      endedAt: '2026-07-30T20:00:00.000Z',
+    });
+    expect(ended.status).toBe(200);
+    const reply = await client.send('POST', '/api/workouts', { workout: workoutCommand({ id: 'w_late' }) });
+    expect(reply.status).toBe(409);
+    expect(reply.body['error']).toBe('challenge_not_active');
+    const snap = await client.send('GET', '/api/snapshot');
+    expect((snap.body as unknown as Snapshot).workouts).toEqual([]);
+  });
+
   it('is idempotent on the client-generated id, in the same transaction', async () => {
     const harness = await start();
     const { client } = await seeded(harness);

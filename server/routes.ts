@@ -353,6 +353,13 @@ function appendWorkout(ctx: ApiContext, body: Record<string, unknown>): CommandR
         `No challenge "${challengeId}" exists. The workout has not been stored.`,
       );
     }
+    if (challenge.status !== 'active') {
+      throw new HttpError(
+        409,
+        'challenge_not_active',
+        `Challenge "${challenge.id}" is ${challenge.status}. The workout has not been stored.`,
+      );
+    }
     if (slot.challengeId !== challenge.id) {
       throw new HttpError(
         409,
